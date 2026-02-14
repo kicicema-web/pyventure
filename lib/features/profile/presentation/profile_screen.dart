@@ -12,6 +12,7 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final player = ref.watch(playerProvider);
+    final completedIds = ref.watch(completedLessonIdsProvider);
 
     return SafeArea(
       child: ListView(
@@ -78,7 +79,7 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: 10),
           _statRow('Current streak', '${player.currentStreak} days'),
           _statRow('Longest streak', '${player.longestStreak} days'),
-          _statRow('Lessons completed', '${player.completedLessons.length}'),
+          _statRow('Lessons completed', '${completedIds.length}'),
           _statRow('Lines written', '${player.totalLinesWritten}'),
 
           const SizedBox(height: 28),
@@ -97,7 +98,7 @@ class ProfileScreen extends ConsumerWidget {
           _badge(
             'First Spell',
             'Complete your first lesson',
-            player.completedLessons.isNotEmpty,
+            completedIds.isNotEmpty,
           ),
           _badge(
             'On Fire',
@@ -108,7 +109,7 @@ class ProfileScreen extends ConsumerWidget {
             'Chapter 1 Done',
             'Complete all of Chapter 1',
             LessonData.chapters.first.lessons
-                .every((l) => player.completedLessons.contains(l.id)),
+                .every((l) => completedIds.contains(l.id)),
           ),
           _badge(
             'Level 10',
@@ -118,7 +119,7 @@ class ProfileScreen extends ConsumerWidget {
           _badge(
             'Completionist',
             'Finish every lesson',
-            player.completedLessons.length >= LessonData.totalLessons,
+            completedIds.length >= LessonData.totalLessons,
           ),
         ],
       ),

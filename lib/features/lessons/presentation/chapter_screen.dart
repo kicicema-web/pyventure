@@ -11,7 +11,7 @@ class ChapterScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final chapters = ref.watch(chaptersProvider);
-    final player = ref.watch(playerProvider);
+    final completedIds = ref.watch(completedLessonIdsProvider);
 
     return SafeArea(
       child: ListView.builder(
@@ -34,18 +34,18 @@ class ChapterScreen extends ConsumerWidget {
           }
           final ch = chapters[index - 1];
           final done = ch.lessons
-              .where((l) => player.completedLessons.contains(l.id))
+              .where((l) => completedIds.contains(l.id))
               .length;
           final locked = index > 1 &&
               !chapters[index - 2]
                   .lessons
-                  .every((l) => player.completedLessons.contains(l.id));
+                  .every((l) => completedIds.contains(l.id));
 
           return _ChapterSection(
             chapter: ch,
             doneCount: done,
             locked: locked,
-            completedIds: player.completedLessons,
+            completedIds: completedIds,
           );
         },
       ),
@@ -57,7 +57,7 @@ class _ChapterSection extends StatelessWidget {
   final LessonChapter chapter;
   final int doneCount;
   final bool locked;
-  final List<String> completedIds;
+  final Set<String> completedIds;
 
   const _ChapterSection({
     required this.chapter,

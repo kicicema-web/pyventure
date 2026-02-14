@@ -2,6 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pyventure/core/theme/app_theme.dart';
 
+/// Cached font styles — created once.
+final _labelStyle = GoogleFonts.jetBrainsMono(
+  color: AppTheme.textM,
+  fontSize: 12,
+);
+final _editorStyle = GoogleFonts.jetBrainsMono(
+  color: AppTheme.textH,
+  fontSize: 13,
+  height: 1.7,
+);
+
 class CodeEditorWidget extends StatelessWidget {
   final TextEditingController controller;
   final bool readOnly;
@@ -33,15 +44,9 @@ class CodeEditorWidget extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(Icons.code_rounded, size: 14, color: AppTheme.textM),
+                const Icon(Icons.code_rounded, size: 14, color: AppTheme.textM),
                 const SizedBox(width: 6),
-                Text(
-                  'spell.py',
-                  style: GoogleFonts.jetBrainsMono(
-                    color: AppTheme.textM,
-                    fontSize: 12,
-                  ),
-                ),
+                Text('spell.py', style: _labelStyle),
               ],
             ),
           ),
@@ -50,18 +55,16 @@ class CodeEditorWidget extends StatelessWidget {
             child: TextField(
               controller: controller,
               readOnly: readOnly,
-              maxLines: null,
+              maxLines: 20,
               minLines: 8,
-              style: GoogleFonts.jetBrainsMono(
-                color: AppTheme.textH,
-                fontSize: 13,
-                height: 1.7,
-              ),
+              maxLength: 2000,
+              style: _editorStyle,
               decoration: const InputDecoration(
                 border: InputBorder.none,
                 filled: false,
                 contentPadding: EdgeInsets.zero,
                 isDense: true,
+                counterText: '',
               ),
               keyboardType: TextInputType.multiline,
               cursorColor: AppTheme.accent,

@@ -17,7 +17,8 @@ class ShellScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: child,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: RepaintBoundary(
+        child: NavigationBar(
         selectedIndex: _currentIndex(context),
         onDestinationSelected: (i) {
           switch (i) {
@@ -46,6 +47,7 @@ class ShellScaffold extends StatelessWidget {
             label: 'Profile',
           ),
         ],
+        ),
       ),
     );
   }

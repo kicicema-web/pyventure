@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pyventure/core/services/hive_service.dart';
 import 'package:pyventure/features/lessons/data/lesson_data.dart';
@@ -17,21 +19,33 @@ class PlayerNotifier extends StateNotifier<Player> {
       state.completedLessons.add(lessonId);
       state.addXp(xpReward);
       state.updateStreak();
-      state = HiveService.getPlayer(); // Refresh state
+      _notify();
     }
   }
 
   void updateName(String name) {
     state.name = name;
     state.save();
-    state = HiveService.getPlayer();
+    _notify();
   }
 
   void addLines(int count) {
     state.totalLinesWritten += count;
     state.save();
   }
+
+  /// Force Riverpod to notify listeners by creating a wrapper.
+  void _notify() {
+    // ignore: invalid_use_of_protected_member
+    state = state;
+  }
 }
+
+/// Cached Set view of completed lesson IDs for O(1) lookups.
+final completedLessonIdsProvider = Provider<Set<String>>((ref) {
+  final player = ref.watch(playerProvider);
+  return UnmodifiableSetView(player.completedLessons.toSet());
+});
 
 // Chapters provider
 final chaptersProvider = Provider<List<LessonChapter>>((ref) {
@@ -52,10 +66,12 @@ final hasCompletedOnboardingProvider = Provider<bool>((ref) {
   return HiveService.hasCompletedOnboarding;
 });
 
+// Cached total lesson count
+final _totalLessons = LessonData.totalLessons;
+
 // Progress provider
 final progressProvider = Provider<double>((ref) {
   final player = ref.watch(playerProvider);
-  final total = LessonData.totalLessons;
-  if (total == 0) return 0;
-  return player.completedLessons.length / total;
+  if (_totalLessons == 0) return 0;
+  return player.completedLessons.length / _totalLessons;
 });

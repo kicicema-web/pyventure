@@ -13,7 +13,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final player = ref.watch(playerProvider);
-
+    final completedIds = ref.watch(completedLessonIdsProvider);
 
     return SafeArea(
       child: ListView(
@@ -112,7 +112,7 @@ class HomeScreen extends ConsumerWidget {
             context,
             icon: Icons.arrow_forward_rounded,
             label: 'Continue learning',
-            sub: _nextLessonName(player.completedLessons),
+            sub: _nextLessonName(completedIds),
             color: AppTheme.accent,
             onTap: () => context.go('/chapters'),
           ),
@@ -200,7 +200,7 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  String _nextLessonName(List<String> completed) {
+  String _nextLessonName(Set<String> completed) {
     for (final ch in LessonData.chapters) {
       for (final l in ch.lessons) {
         if (!completed.contains(l.id)) return l.title;

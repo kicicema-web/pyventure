@@ -4,6 +4,17 @@ import 'package:google_fonts/google_fonts.dart';
 class AppTheme {
   AppTheme._();
 
+  // Cached nav bar label styles
+  static final _navSelectedLabel = GoogleFonts.inter(
+    color: accent,
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+  );
+  static final _navUnselectedLabel = GoogleFonts.inter(
+    color: textM,
+    fontSize: 11,
+  );
+
   static const Color ink = Color(0xFF1A1A2E);
   static const Color surface = Color(0xFF22223B);
   static const Color card = Color(0xFF2B2D42);
@@ -98,13 +109,9 @@ class AppTheme {
         }),
         labelTextStyle: MaterialStateProperty.resolveWith((states) {
           if (states.contains(MaterialState.selected)) {
-            return GoogleFonts.inter(
-              color: accent,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            );
+            return _navSelectedLabel;
           }
-          return GoogleFonts.inter(color: textM, fontSize: 11);
+          return _navUnselectedLabel;
         }),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(

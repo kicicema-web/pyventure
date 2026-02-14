@@ -1,7 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pyventure/core/services/python_simulator.dart';
 import 'package:pyventure/core/theme/app_theme.dart';
 import 'package:pyventure/features/code_runner/presentation/code_editor_widget.dart';
+
+/// Cached font styles.
+final _outputLabelStyle = GoogleFonts.jetBrainsMono(
+  color: AppTheme.textM,
+  fontSize: 11,
+  fontWeight: FontWeight.w600,
+);
+final _outputTextStyle = GoogleFonts.jetBrainsMono(
+  color: AppTheme.textH,
+  fontSize: 13,
+  height: 1.6,
+);
 
 class CodeRunnerScreen extends StatefulWidget {
   const CodeRunnerScreen({super.key});
@@ -22,50 +35,9 @@ class _CodeRunnerScreenState extends State<CodeRunnerScreen> {
     super.dispose();
   }
 
-  void _runCode() {
-    final code = _codeController.text;
-    final lines = code.split('\n');
-    final out = <String>[];
-    final vars = <String, dynamic>{};
-
-    for (var line in lines) {
-      line = line.trim();
-      if (line.isEmpty || line.startsWith('#')) continue;
-
-      final assignMatch = RegExp(r'^(\w+)\s*=\s*(.+)$').firstMatch(line);
-      if (assignMatch != null && !line.startsWith('print')) {
-        final name = assignMatch.group(1)!;
-        var value = assignMatch.group(2)!.trim();
-        if ((value.startsWith('"') && value.endsWith('"')) ||
-            (value.startsWith("'") && value.endsWith("'"))) {
-          vars[name] = value.substring(1, value.length - 1);
-        } else {
-          vars[name] = int.tryParse(value) ?? double.tryParse(value) ?? value;
-        }
-        continue;
-      }
-
-      final printMatch = RegExp(r'^print\((.+)\)$').firstMatch(line);
-      if (printMatch != null) {
-        var arg = printMatch.group(1)!.trim();
-        if (arg.startsWith('f"') && arg.endsWith('"')) {
-          var s = arg.substring(2, arg.length - 1);
-          s = s.replaceAllMapped(RegExp(r'\{([^}]+)\}'), (m) {
-            return (vars[m.group(1)!] ?? m.group(1)!).toString();
-          });
-          out.add(s);
-        } else if ((arg.startsWith('"') && arg.endsWith('"')) ||
-            (arg.startsWith("'") && arg.endsWith("'"))) {
-          out.add(arg.substring(1, arg.length - 1));
-        } else if (vars.containsKey(arg)) {
-          out.add(vars[arg].toString());
-        } else {
-          out.add(arg);
-        }
-      }
-    }
-
-    setState(() => _output = out.join('\n'));
+  Future<void> _runCode() async {
+    final output = await simulatePythonAsync(_codeController.text);
+    if (mounted) setState(() => _output = output);
   }
 
   @override
@@ -111,14 +83,7 @@ class _CodeRunnerScreenState extends State<CodeRunnerScreen> {
                       const Icon(Icons.terminal_rounded,
                           size: 14, color: AppTheme.textM),
                       const SizedBox(width: 6),
-                      Text(
-                        'output',
-                        style: GoogleFonts.jetBrainsMono(
-                          color: AppTheme.textM,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      Text('output', style: _outputLabelStyle),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -126,11 +91,7 @@ class _CodeRunnerScreenState extends State<CodeRunnerScreen> {
                     child: SingleChildScrollView(
                       child: Text(
                         _output.isEmpty ? '' : _output,
-                        style: GoogleFonts.jetBrainsMono(
-                          color: AppTheme.textH,
-                          fontSize: 13,
-                          height: 1.6,
-                        ),
+                        style: _outputTextStyle,
                       ),
                     ),
                   ),
