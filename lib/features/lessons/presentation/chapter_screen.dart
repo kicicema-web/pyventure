@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:pyventure/core/services/providers.dart';
 import 'package:pyventure/core/theme/app_theme.dart';
-import 'package:pyventure/core/widgets/glowing_card.dart';
 import 'package:pyventure/models/lesson.dart';
 
 class ChapterScreen extends ConsumerWidget {
@@ -16,147 +14,114 @@ class ChapterScreen extends ConsumerWidget {
     final player = ref.watch(playerProvider);
 
     return SafeArea(
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+        itemCount: chapters.length + 1,
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return const Padding(
+              padding: EdgeInsets.only(bottom: 20),
               child: Text(
-                'Quest Log',
-                style: GoogleFonts.orbitron(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.primaryCyan,
+                'Lessons',
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.textH,
+                  letterSpacing: -0.3,
                 ),
               ),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final chapter = chapters[index];
-                  final completedInChapter = chapter.lessons
-                      .where((l) => player.completedLessons.contains(l.id))
-                      .length;
-                  final isUnlocked = _isChapterUnlocked(index, chapters, player);
+            );
+          }
+          final ch = chapters[index - 1];
+          final done = ch.lessons
+              .where((l) => player.completedLessons.contains(l.id))
+              .length;
+          final locked = index > 1 &&
+              !chapters[index - 2]
+                  .lessons
+                  .every((l) => player.completedLessons.contains(l.id));
 
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: _ChapterCard(
-                      chapter: chapter,
-                      completedCount: completedInChapter,
-                      isUnlocked: isUnlocked,
-                      completedLessons: player.completedLessons,
-                    ),
-                  );
-                },
-                childCount: chapters.length,
-              ),
-            ),
-          ),
-        ],
+          return _ChapterSection(
+            chapter: ch,
+            doneCount: done,
+            locked: locked,
+            completedIds: player.completedLessons,
+          );
+        },
       ),
     );
   }
-
-  bool _isChapterUnlocked(
-    int index,
-    List<LessonChapter> chapters,
-    player,
-  ) {
-    if (index == 0) return true;
-    final prevChapter = chapters[index - 1];
-    return prevChapter.lessons
-        .every((l) => player.completedLessons.contains(l.id));
-  }
 }
 
-class _ChapterCard extends StatelessWidget {
+class _ChapterSection extends StatelessWidget {
   final LessonChapter chapter;
-  final int completedCount;
-  final bool isUnlocked;
-  final List<String> completedLessons;
+  final int doneCount;
+  final bool locked;
+  final List<String> completedIds;
 
-  const _ChapterCard({
+  const _ChapterSection({
     required this.chapter,
-    required this.completedCount,
-    required this.isUnlocked,
-    required this.completedLessons,
+    required this.doneCount,
+    required this.locked,
+    required this.completedIds,
   });
 
   @override
   Widget build(BuildContext context) {
     final total = chapter.lessons.length;
-    final allDone = completedCount == total;
+    final allDone = doneCount == total;
 
-    return GlowingCard(
-      glowColor: allDone
-          ? AppTheme.accentGreen
-          : isUnlocked
-              ? AppTheme.primaryCyan
-              : AppTheme.textSecondary.withOpacity(0.3),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // chapter header
           Row(
             children: [
-              Text(chapter.icon, style: const TextStyle(fontSize: 28)),
-              const SizedBox(width: 12),
+              Text(chapter.icon, style: const TextStyle(fontSize: 20)),
+              const SizedBox(width: 8),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      chapter.title,
-                      style: GoogleFonts.orbitron(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: isUnlocked
-                            ? AppTheme.textPrimary
-                            : AppTheme.textSecondary,
-                      ),
-                    ),
-                    Text(
-                      chapter.subtitle,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.textSecondary,
-                          ),
-                    ),
-                  ],
+                child: Text(
+                  chapter.title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: locked ? AppTheme.textM : AppTheme.textH,
+                  ),
                 ),
               ),
-              if (!isUnlocked)
-                const Icon(Icons.lock, color: AppTheme.textSecondary, size: 20),
+              if (locked)
+                const Icon(Icons.lock_outline_rounded,
+                    size: 16, color: AppTheme.textM),
               if (allDone)
-                const Icon(Icons.check_circle,
-                    color: AppTheme.accentGreen, size: 20),
+                const Icon(Icons.check_circle_rounded,
+                    size: 16, color: AppTheme.mint),
+              if (!locked && !allDone)
+                Text(
+                  '$doneCount/$total',
+                  style: const TextStyle(color: AppTheme.textM, fontSize: 12),
+                ),
             ],
           ),
-          if (isUnlocked) ...[
-            const SizedBox(height: 16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: total > 0 ? completedCount / total : 0,
-                backgroundColor: AppTheme.darkBg,
-                color: allDone ? AppTheme.accentGreen : AppTheme.primaryCyan,
-                minHeight: 4,
-              ),
-            ),
-            const SizedBox(height: 8),
+          if (!locked) ...[
+            const SizedBox(height: 4),
             Text(
-              '$completedCount / $total Lessons',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.textSecondary,
-                  ),
+              chapter.subtitle,
+              style: const TextStyle(color: AppTheme.textM, fontSize: 13),
             ),
             const SizedBox(height: 12),
-            ...chapter.lessons.map((lesson) => _LessonTile(
-                  lesson: lesson,
-                  isCompleted: completedLessons.contains(lesson.id),
-                )),
+            ...chapter.lessons.map((lesson) {
+              final isDone = completedIds.contains(lesson.id);
+              return _LessonRow(lesson: lesson, done: isDone);
+            }),
+          ],
+          if (locked) ...[
+            const SizedBox(height: 4),
+            const Text(
+              'Complete the previous chapter to unlock',
+              style: TextStyle(color: AppTheme.textM, fontSize: 12),
+            ),
           ],
         ],
       ),
@@ -164,40 +129,62 @@ class _ChapterCard extends StatelessWidget {
   }
 }
 
-class _LessonTile extends StatelessWidget {
+class _LessonRow extends StatelessWidget {
   final Lesson lesson;
-  final bool isCompleted;
+  final bool done;
 
-  const _LessonTile({required this.lesson, required this.isCompleted});
+  const _LessonRow({required this.lesson, required this.done});
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      leading: Icon(
-        isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
-        color: isCompleted ? AppTheme.accentGreen : AppTheme.textSecondary,
-        size: 20,
-      ),
-      title: Text(
-        lesson.title,
-        style: TextStyle(
-          color: isCompleted ? AppTheme.textSecondary : AppTheme.textPrimary,
-          decoration: isCompleted ? TextDecoration.lineThrough : null,
-          fontSize: 14,
+    return InkWell(
+      onTap: () => context.push('/lesson/${lesson.id}'),
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: done
+                    ? AppTheme.mint.withOpacity(0.12)
+                    : AppTheme.card,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                done ? Icons.check_rounded : Icons.code_rounded,
+                size: 16,
+                color: done ? AppTheme.mint : AppTheme.textM,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    lesson.title,
+                    style: TextStyle(
+                      color: done ? AppTheme.textM : AppTheme.textH,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14,
+                      decoration: done ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  Text(
+                    '${lesson.xpReward} xp',
+                    style: const TextStyle(color: AppTheme.textM, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded,
+                size: 18, color: AppTheme.textM),
+          ],
         ),
       ),
-      subtitle: Text(
-        '${lesson.difficulty.emoji} ${lesson.difficulty.label} · ${lesson.xpReward} XP',
-        style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
-      ),
-      trailing: const Icon(
-        Icons.chevron_right,
-        color: AppTheme.textSecondary,
-        size: 20,
-      ),
-      onTap: () => context.push('/lesson/${lesson.id}'),
     );
   }
 }

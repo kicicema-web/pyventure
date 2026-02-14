@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:percent_indicator/linear_percent_indicator.dart';
 import 'package:pyventure/core/theme/app_theme.dart';
 
 class XpBar extends StatelessWidget {
@@ -22,35 +21,31 @@ class XpBar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Level $level',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: AppTheme.primaryCyan,
-                    fontWeight: FontWeight.bold,
-                  ),
+              'Lv. $level',
+              style: const TextStyle(
+                color: AppTheme.accent,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
             ),
+            const Spacer(),
             Text(
-              '$currentXp / $maxXp XP',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.textSecondary,
-                  ),
+              '$currentXp / $maxXp xp',
+              style: const TextStyle(color: AppTheme.textM, fontSize: 12),
             ),
           ],
         ),
-        const SizedBox(height: 6),
-        LinearPercentIndicator(
-          padding: EdgeInsets.zero,
-          lineHeight: 10,
-          percent: progress.clamp(0.0, 1.0),
-          backgroundColor: AppTheme.darkCard,
-          linearGradient: const LinearGradient(
-            colors: [AppTheme.primaryCyan, AppTheme.primaryPurple],
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: progress.clamp(0.0, 1.0),
+            backgroundColor: AppTheme.ink,
+            color: AppTheme.accent,
+            minHeight: 6,
           ),
-          barRadius: const Radius.circular(5),
-          animation: true,
-          animationDuration: 600,
         ),
       ],
     );

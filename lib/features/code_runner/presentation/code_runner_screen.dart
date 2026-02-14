@@ -12,7 +12,7 @@ class CodeRunnerScreen extends StatefulWidget {
 
 class _CodeRunnerScreenState extends State<CodeRunnerScreen> {
   final _codeController = TextEditingController(
-    text: '# Free coding mode!\n# Write any Python here\n\nprint("Hello, Scriptomancer!")\n',
+    text: '# try anything\n\nprint("hello world")\n',
   );
   String _output = '';
 
@@ -23,10 +23,9 @@ class _CodeRunnerScreenState extends State<CodeRunnerScreen> {
   }
 
   void _runCode() {
-    // Reuse the same simple Python simulator
     final code = _codeController.text;
     final lines = code.split('\n');
-    final output = <String>[];
+    final out = <String>[];
     final vars = <String, dynamic>{};
 
     for (var line in lines) {
@@ -49,58 +48,38 @@ class _CodeRunnerScreenState extends State<CodeRunnerScreen> {
       final printMatch = RegExp(r'^print\((.+)\)$').firstMatch(line);
       if (printMatch != null) {
         var arg = printMatch.group(1)!.trim();
-
-        // f-string
         if (arg.startsWith('f"') && arg.endsWith('"')) {
           var s = arg.substring(2, arg.length - 1);
           s = s.replaceAllMapped(RegExp(r'\{([^}]+)\}'), (m) {
-            final inner = m.group(1)!;
-            return (vars[inner] ?? inner).toString();
+            return (vars[m.group(1)!] ?? m.group(1)!).toString();
           });
-          output.add(s);
+          out.add(s);
         } else if ((arg.startsWith('"') && arg.endsWith('"')) ||
             (arg.startsWith("'") && arg.endsWith("'"))) {
-          output.add(arg.substring(1, arg.length - 1));
+          out.add(arg.substring(1, arg.length - 1));
         } else if (vars.containsKey(arg)) {
-          output.add(vars[arg].toString());
+          out.add(vars[arg].toString());
         } else {
-          // Try arithmetic
-          final parts = arg.split('+').map((p) => p.trim()).toList();
-          if (parts.length > 1) {
-            try {
-              final nums = parts.map((p) {
-                if (vars.containsKey(p)) return vars[p] as num;
-                return num.parse(p);
-              }).toList();
-              output.add(nums.reduce((a, b) => a + b).toString());
-            } catch (_) {
-              output.add(arg);
-            }
-          } else {
-            output.add(arg);
-          }
+          out.add(arg);
         }
       }
     }
 
-    setState(() => _output = output.join('\n'));
-  }
-
-  void _clearCode() {
-    _codeController.clear();
-    setState(() => _output = '');
+    setState(() => _output = out.join('\n'));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Free Code'),
+        title: const Text('Sandbox'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.delete_outline),
-            onPressed: _clearCode,
-            tooltip: 'Clear',
+            icon: const Icon(Icons.delete_outline_rounded, size: 20),
+            onPressed: () {
+              _codeController.clear();
+              setState(() => _output = '');
+            },
           ),
         ],
       ),
@@ -109,53 +88,48 @@ class _CodeRunnerScreenState extends State<CodeRunnerScreen> {
           Expanded(
             flex: 3,
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: CodeEditorWidget(controller: _codeController),
             ),
           ),
-          // Output panel
           Expanded(
             flex: 2,
             child: Container(
               width: double.infinity,
               margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppTheme.darkBg,
+                color: const Color(0xFF1B1B2F),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppTheme.accentGreen.withOpacity(0.2),
-                ),
+                border: Border.all(color: AppTheme.card),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.terminal,
-                          color: AppTheme.accentGreen, size: 16),
-                      const SizedBox(width: 8),
+                      const Icon(Icons.terminal_rounded,
+                          size: 14, color: AppTheme.textM),
+                      const SizedBox(width: 6),
                       Text(
-                        'Output',
-                        style: GoogleFonts.firaCode(
-                          color: AppTheme.accentGreen,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                        'output',
+                        style: GoogleFonts.jetBrainsMono(
+                          color: AppTheme.textM,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Expanded(
                     child: SingleChildScrollView(
                       child: Text(
-                        _output.isEmpty ? '> Awaiting spell...' : _output,
-                        style: GoogleFonts.firaCode(
-                          color: _output.isEmpty
-                              ? AppTheme.textSecondary
-                              : AppTheme.textPrimary,
-                          fontSize: 14,
-                          height: 1.5,
+                        _output.isEmpty ? '' : _output,
+                        style: GoogleFonts.jetBrainsMono(
+                          color: AppTheme.textH,
+                          fontSize: 13,
+                          height: 1.6,
                         ),
                       ),
                     ),
@@ -164,17 +138,15 @@ class _CodeRunnerScreenState extends State<CodeRunnerScreen> {
               ),
             ),
           ),
-          // Run button
           Container(
             padding: const EdgeInsets.all(16),
             child: SafeArea(
               top: false,
               child: SizedBox(
                 width: double.infinity,
-                child: ElevatedButton.icon(
+                child: ElevatedButton(
                   onPressed: _runCode,
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text('Run Code'),
+                  child: const Text('Run'),
                 ),
               ),
             ),

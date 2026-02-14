@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
-
 import 'package:pyventure/core/services/providers.dart';
 import 'package:pyventure/core/theme/app_theme.dart';
 import 'package:pyventure/core/widgets/glowing_card.dart';
@@ -15,287 +13,212 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final player = ref.watch(playerProvider);
-    final progress = ref.watch(progressProvider);
+
 
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeader(context, player.name),
-            const SizedBox(height: 24),
-            _buildPlayerCard(context, player),
-            const SizedBox(height: 20),
-            _buildStreakCard(context, player),
-            const SizedBox(height: 20),
-            _buildProgressCard(context, progress, player),
-            const SizedBox(height: 20),
-            _buildQuickActions(context),
-            const SizedBox(height: 20),
-            _buildDailyTip(context),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context, String name) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Welcome back,',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              Text(
-                name,
-                style: GoogleFonts.orbitron(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.primaryCyan,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: AppTheme.primaryCyan, width: 2),
-            color: AppTheme.darkCard,
-          ),
-          child: const Icon(
-            Icons.auto_fix_high,
-            color: AppTheme.primaryCyan,
-            size: 28,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPlayerCard(BuildContext context, player) {
-    return GlowingCard(
-      child: Column(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
         children: [
+          // greeting
+          Text(
+            'Hey, ${player.name}',
+            style: const TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              color: AppTheme.textH,
+              letterSpacing: -0.3,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            player.rank,
+            style: const TextStyle(color: AppTheme.textM, fontSize: 14),
+          ),
+
+          const SizedBox(height: 24),
+
+          // xp card
+          AppCard(
+            child: XpBar(
+              progress: player.levelProgress,
+              currentXp: player.xp,
+              maxXp: player.xpForNextLevel,
+              level: player.level,
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // streak + progress row
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryPurple.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  player.rank,
-                  style: const TextStyle(
-                    color: AppTheme.primaryPurple,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
+              Expanded(
+                child: AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '🔥',
+                        style: TextStyle(fontSize: 22),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${player.currentStreak}',
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.textH,
+                        ),
+                      ),
+                      const Text(
+                        'day streak',
+                        style: TextStyle(color: AppTheme.textM, fontSize: 12),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const Spacer(),
-              Text(
-                '${player.completedLessons.length} / ${LessonData.totalLessons} Quests',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppTheme.textSecondary,
-                    ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('📚', style: TextStyle(fontSize: 22)),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${player.completedLessons.length}/${LessonData.totalLessons}',
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.textH,
+                        ),
+                      ),
+                      const Text(
+                        'lessons done',
+                        style: TextStyle(color: AppTheme.textM, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          XpBar(
-            progress: player.levelProgress,
-            currentXp: player.xp,
-            maxXp: player.xpForNextLevel,
-            level: player.level,
+
+          const SizedBox(height: 24),
+
+          // continue / sandbox buttons
+          _buildAction(
+            context,
+            icon: Icons.arrow_forward_rounded,
+            label: 'Continue learning',
+            sub: _nextLessonName(player.completedLessons),
+            color: AppTheme.accent,
+            onTap: () => context.go('/chapters'),
+          ),
+          const SizedBox(height: 10),
+          _buildAction(
+            context,
+            icon: Icons.terminal_rounded,
+            label: 'Sandbox',
+            sub: 'Write whatever you want',
+            color: AppTheme.warm,
+            onTap: () => context.push('/code-runner'),
+          ),
+
+          const SizedBox(height: 28),
+
+          // tip
+          const Text(
+            'TIP OF THE DAY',
+            style: TextStyle(
+              color: AppTheme.textM,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _dailyTip(),
+            style: const TextStyle(
+              color: AppTheme.textB,
+              fontSize: 14,
+              height: 1.6,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildStreakCard(BuildContext context, player) {
-    return GlowingCard(
-      glowColor: AppTheme.accentGold,
+  Widget _buildAction(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required String sub,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(12),
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: AppTheme.accentGold.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(12),
+              color: color.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: const Text('🔥', style: TextStyle(fontSize: 28)),
+            child: Icon(icon, color: color, size: 20),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${player.currentStreak} Day Streak',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppTheme.accentGold,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  label,
+                  style: const TextStyle(
+                    color: AppTheme.textH,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                  ),
                 ),
                 Text(
-                  'Best: ${player.longestStreak} days',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.textSecondary,
-                      ),
+                  sub,
+                  style: const TextStyle(color: AppTheme.textM, fontSize: 12),
                 ),
               ],
             ),
           ),
+          const Icon(Icons.chevron_right_rounded, color: AppTheme.textM, size: 20),
         ],
       ),
     );
   }
 
-  Widget _buildProgressCard(BuildContext context, double progress, player) {
-    final percent = (progress * 100).toInt();
-    return GlowingCard(
-      glowColor: AppTheme.accentGreen,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Quest Progress',
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: AppTheme.accentGreen,
-                  fontWeight: FontWeight.bold,
-                ),
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: progress,
-              backgroundColor: AppTheme.darkBg,
-              color: AppTheme.accentGreen,
-              minHeight: 8,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '$percent% Complete',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppTheme.textSecondary,
-                ),
-          ),
-        ],
-      ),
-    );
+  String _nextLessonName(List<String> completed) {
+    for (final ch in LessonData.chapters) {
+      for (final l in ch.lessons) {
+        if (!completed.contains(l.id)) return l.title;
+      }
+    }
+    return 'All done!';
   }
 
-  Widget _buildQuickActions(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _ActionButton(
-            icon: Icons.play_arrow_rounded,
-            label: 'Continue Quest',
-            color: AppTheme.primaryCyan,
-            onTap: () => context.go('/chapters'),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _ActionButton(
-            icon: Icons.terminal,
-            label: 'Free Code',
-            color: AppTheme.primaryPurple,
-            onTap: () => context.push('/code-runner'),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDailyTip(BuildContext context) {
+  String _dailyTip() {
     const tips = [
-      'Python uses indentation (spaces) instead of braces {} for code blocks.',
-      'You can use len() to find the length of a string or list.',
-      'In Python, everything is an object - even numbers and strings!',
-      'Use # to write comments. They help others (and future you) understand code.',
-      'f-strings (f"Hello {name}") are the modern way to format strings.',
+      'Python uses indentation instead of braces for code blocks. Tabs or spaces — pick one and stick with it.',
+      'len() works on strings, lists, dicts, and most collections.',
+      'Everything in Python is an object. Even numbers have methods.',
+      'Use # for comments. Future-you will thank present-you.',
+      'f-strings are the cleanest way to format text: f"Hello {name}"',
+      'You can swap variables in one line: a, b = b, a',
+      'range(5) gives you 0 through 4, not 1 through 5.',
     ];
-    final tipIndex = DateTime.now().day % tips.length;
-
-    return GlowingCard(
-      glowColor: AppTheme.accentGold.withOpacity(0.5),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.lightbulb_outline,
-                  color: AppTheme.accentGold, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                'Daily Snippet',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: AppTheme.accentGold,
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            tips[tipIndex],
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.textSecondary,
-                  height: 1.5,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _ActionButton({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GlowingCard(
-      glowColor: color,
-      onTap: onTap,
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: 32),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-            ),
-          ),
-        ],
-      ),
-    );
+    return tips[DateTime.now().day % tips.length];
   }
 }

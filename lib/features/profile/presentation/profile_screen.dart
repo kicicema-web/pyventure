@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:pyventure/core/services/providers.dart';
 import 'package:pyventure/core/theme/app_theme.dart';
 import 'package:pyventure/core/widgets/glowing_card.dart';
@@ -15,270 +14,181 @@ class ProfileScreen extends ConsumerWidget {
     final player = ref.watch(playerProvider);
 
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+        children: [
+          // name + rank
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppTheme.accent.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(Icons.person_rounded,
+                    color: AppTheme.accent, size: 24),
+              ),
+              const SizedBox(width: 14),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    player.name,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textH,
+                    ),
+                  ),
+                  Text(
+                    player.rank,
+                    style: const TextStyle(color: AppTheme.textM, fontSize: 13),
+                  ),
+                ],
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 24),
+
+          // xp
+          AppCard(
+            child: XpBar(
+              progress: player.levelProgress,
+              currentXp: player.xp,
+              maxXp: player.xpForNextLevel,
+              level: player.level,
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // stats
+          const Text(
+            'STATS',
+            style: TextStyle(
+              color: AppTheme.textM,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _statRow('Current streak', '${player.currentStreak} days'),
+          _statRow('Longest streak', '${player.longestStreak} days'),
+          _statRow('Lessons completed', '${player.completedLessons.length}'),
+          _statRow('Lines written', '${player.totalLinesWritten}'),
+
+          const SizedBox(height: 28),
+
+          // achievements
+          const Text(
+            'ACHIEVEMENTS',
+            style: TextStyle(
+              color: AppTheme.textM,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _badge(
+            'First Spell',
+            'Complete your first lesson',
+            player.completedLessons.isNotEmpty,
+          ),
+          _badge(
+            'On Fire',
+            'Reach a 3-day streak',
+            player.longestStreak >= 3,
+          ),
+          _badge(
+            'Chapter 1 Done',
+            'Complete all of Chapter 1',
+            LessonData.chapters.first.lessons
+                .every((l) => player.completedLessons.contains(l.id)),
+          ),
+          _badge(
+            'Level 10',
+            'Reach level 10',
+            player.level >= 10,
+          ),
+          _badge(
+            'Completionist',
+            'Finish every lesson',
+            player.completedLessons.length >= LessonData.totalLessons,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(color: AppTheme.textB, fontSize: 14)),
+          Text(
+            value,
+            style: const TextStyle(
+              color: AppTheme.textH,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _badge(String title, String desc, bool unlocked) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
           children: [
-            const SizedBox(height: 20),
-            // Avatar
             Container(
-              padding: const EdgeInsets.all(4),
+              width: 32,
+              height: 32,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  colors: [AppTheme.primaryCyan, AppTheme.primaryPurple],
-                ),
+                color: unlocked
+                    ? AppTheme.mint.withOpacity(0.12)
+                    : AppTheme.ink,
+                borderRadius: BorderRadius.circular(8),
               ),
-              child: CircleAvatar(
-                radius: 50,
-                backgroundColor: AppTheme.darkCard,
-                child: const Icon(
-                  Icons.auto_fix_high,
-                  size: 40,
-                  color: AppTheme.primaryCyan,
-                ),
+              child: Icon(
+                unlocked ? Icons.check_rounded : Icons.lock_outline_rounded,
+                size: 16,
+                color: unlocked ? AppTheme.mint : AppTheme.textM,
               ),
             ),
-            const SizedBox(height: 16),
-            Text(
-              player.name,
-              style: GoogleFonts.orbitron(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.primaryCyan,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppTheme.primaryPurple.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                player.rank,
-                style: const TextStyle(
-                  color: AppTheme.primaryPurple,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // XP bar
-            GlowingCard(
-              child: XpBar(
-                progress: player.levelProgress,
-                currentXp: player.xp,
-                maxXp: player.xpForNextLevel,
-                level: player.level,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Stats grid
-            Row(
-              children: [
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.local_fire_department,
-                    value: '${player.currentStreak}',
-                    label: 'Day Streak',
-                    color: AppTheme.accentGold,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.check_circle_outline,
-                    value: '${player.completedLessons.length}',
-                    label: 'Quests Done',
-                    color: AppTheme.accentGreen,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.code,
-                    value: '${player.totalLinesWritten}',
-                    label: 'Lines Written',
-                    color: AppTheme.primaryCyan,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.emoji_events,
-                    value: '${player.longestStreak}',
-                    label: 'Best Streak',
-                    color: AppTheme.primaryPurple,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            // Achievements
-            GlowingCard(
+            const SizedBox(width: 12),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Achievements',
-                    style: GoogleFonts.orbitron(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.primaryCyan,
+                    title,
+                    style: TextStyle(
+                      color: unlocked ? AppTheme.textH : AppTheme.textM,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  _AchievementTile(
-                    icon: '🌟',
-                    title: 'First Spell',
-                    desc: 'Complete your first lesson',
-                    unlocked: player.completedLessons.isNotEmpty,
-                  ),
-                  _AchievementTile(
-                    icon: '🔥',
-                    title: 'On Fire',
-                    desc: '3-day streak',
-                    unlocked: player.longestStreak >= 3,
-                  ),
-                  _AchievementTile(
-                    icon: '⚡',
-                    title: 'Chapter Master',
-                    desc: 'Complete Chapter 1',
-                    unlocked: LessonData.chapters.first.lessons
-                        .every((l) => player.completedLessons.contains(l.id)),
-                  ),
-                  _AchievementTile(
-                    icon: '🧙',
-                    title: 'Wizard Rank',
-                    desc: 'Reach Level 10',
-                    unlocked: player.level >= 10,
-                  ),
-                  _AchievementTile(
-                    icon: '👑',
-                    title: 'Grand Scriptomancer',
-                    desc: 'Complete all quests',
-                    unlocked: player.completedLessons.length >=
-                        LessonData.totalLessons,
+                  Text(
+                    desc,
+                    style: const TextStyle(color: AppTheme.textM, fontSize: 12),
                   ),
                 ],
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final IconData icon;
-  final String value;
-  final String label;
-  final Color color;
-
-  const _StatCard({
-    required this.icon,
-    required this.value,
-    required this.label,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GlowingCard(
-      glowColor: color,
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: 28),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: GoogleFonts.orbitron(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AchievementTile extends StatelessWidget {
-  final String icon;
-  final String title;
-  final String desc;
-  final bool unlocked;
-
-  const _AchievementTile({
-    required this.icon,
-    required this.title,
-    required this.desc,
-    required this.unlocked,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          Text(
-            icon,
-            style: TextStyle(
-              fontSize: 24,
-              color: unlocked ? null : Colors.grey,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: unlocked
-                        ? AppTheme.textPrimary
-                        : AppTheme.textSecondary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-                Text(
-                  desc,
-                  style: TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (unlocked)
-            const Icon(Icons.check_circle,
-                color: AppTheme.accentGreen, size: 20)
-          else
-            const Icon(Icons.lock_outline,
-                color: AppTheme.textSecondary, size: 20),
-        ],
       ),
     );
   }

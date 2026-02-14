@@ -40,11 +40,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
 
   void _runCode() {
     setState(() => _isRunning = true);
-
-    // Simple Python output simulation for print statements
-    final code = _codeController.text;
-    final output = _simulatePython(code);
-
+    final output = _simulatePython(_codeController.text);
     setState(() {
       _output = output;
       _isRunning = false;
@@ -56,13 +52,285 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
             widget.lessonId,
             _lesson?.xpReward ?? 50,
           );
-      _showSuccessDialog();
+      _showSuccess();
     }
   }
 
+  void _showSuccess() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: AppTheme.mint.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(Icons.check_rounded,
+                  size: 28, color: AppTheme.mint),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Nice work!',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.textH,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '+${_lesson?.xpReward ?? 50} xp',
+              style: const TextStyle(
+                fontSize: 15,
+                color: AppTheme.accent,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  context.pop();
+                },
+                child: const Text('Continue'),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_lesson == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Not Found')),
+        body: const Center(child: Text('Lesson not found')),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_lesson.title),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => context.pop(),
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+              children: [
+                // story
+                Text(
+                  _lesson.story,
+                  style: const TextStyle(
+                    color: AppTheme.textB,
+                    fontSize: 14,
+                    height: 1.7,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // concept
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Concept',
+                        style: TextStyle(
+                          color: AppTheme.textH,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _lesson.concept,
+                        style: const TextStyle(
+                          color: AppTheme.textB,
+                          fontSize: 13,
+                          height: 1.6,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // task
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppTheme.accent.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppTheme.accent.withOpacity(0.15),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.flag_rounded,
+                          size: 16, color: AppTheme.accent),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _lesson.instructions,
+                          style: const TextStyle(
+                            color: AppTheme.textH,
+                            fontSize: 13,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+
+                // editor
+                CodeEditorWidget(controller: _codeController),
+                const SizedBox(height: 14),
+
+                // output
+                if (_output.isNotEmpty) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: _isCorrect
+                          ? AppTheme.mint.withOpacity(0.08)
+                          : const Color(0xFF1B1B2F),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _isCorrect
+                            ? AppTheme.mint.withOpacity(0.2)
+                            : AppTheme.card,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              _isCorrect
+                                  ? Icons.check_circle_rounded
+                                  : Icons.terminal_rounded,
+                              size: 14,
+                              color: _isCorrect
+                                  ? AppTheme.mint
+                                  : AppTheme.textM,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              _isCorrect ? 'Correct!' : 'Output',
+                              style: TextStyle(
+                                color: _isCorrect
+                                    ? AppTheme.mint
+                                    : AppTheme.textM,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _output,
+                          style: GoogleFonts.jetBrainsMono(
+                            color: AppTheme.textH,
+                            fontSize: 13,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+
+                // hint
+                if (!_isCorrect)
+                  GestureDetector(
+                    onTap: () => setState(() => _showHint = !_showHint),
+                    child: Text(
+                      _showHint ? 'Hide hint' : 'Stuck? Show hint',
+                      style: const TextStyle(
+                        color: AppTheme.gold,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                if (_showHint) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.gold.withOpacity(0.06),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      _lesson.hint,
+                      style: GoogleFonts.jetBrainsMono(
+                        color: AppTheme.gold,
+                        fontSize: 12,
+                        height: 1.6,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+
+          // run button
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              border: Border(top: BorderSide(color: AppTheme.card)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isRunning ? null : _runCode,
+                  child: Text(_isRunning ? 'Running...' : 'Run'),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---- Python simulator (unchanged logic) ----
+
   String _simulatePython(String code) {
-    // Basic Python print() simulator for offline use
-    // This handles simple print statements, variables, and f-strings
     final lines = code.split('\n');
     final output = <String>[];
     final vars = <String, dynamic>{};
@@ -71,7 +339,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
       line = line.trim();
       if (line.isEmpty || line.startsWith('#')) continue;
 
-      // Variable assignment
       final assignMatch = RegExp(r'^(\w+)\s*=\s*(.+)$').firstMatch(line);
       if (assignMatch != null && !line.startsWith('print')) {
         final name = assignMatch.group(1)!;
@@ -80,7 +347,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         continue;
       }
 
-      // Print statement
       final printMatch = RegExp(r'^print\((.+)\)$').firstMatch(line);
       if (printMatch != null) {
         final arg = printMatch.group(1)!.trim();
@@ -89,14 +355,12 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         continue;
       }
 
-      // For loops (simple range)
       final forMatch =
           RegExp(r'^for\s+(\w+)\s+in\s+range\((\d+)\):$').firstMatch(line);
       if (forMatch != null) {
         final varName = forMatch.group(1)!;
         final count = int.parse(forMatch.group(2)!);
         final lineIdx = lines.indexOf(line);
-        // Collect indented body
         final body = <String>[];
         for (var i = lineIdx + 1; i < lines.length; i++) {
           if (lines[i].startsWith('    ') || lines[i].startsWith('\t')) {
@@ -117,7 +381,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         continue;
       }
 
-      // For loop over list
       final forListMatch =
           RegExp(r'^for\s+(\w+)\s+in\s+(\w+):$').firstMatch(line);
       if (forListMatch != null) {
@@ -149,7 +412,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         continue;
       }
 
-      // While loop
       if (line.startsWith('while ') && line.endsWith(':')) {
         final condStr = line.substring(6, line.length - 1).trim();
         final lineIdx = lines.indexOf(line);
@@ -165,8 +427,8 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         while (_evalCondition(condStr, vars) && safety < 1000) {
           safety++;
           for (final bodyLine in body) {
-            // Assignment in loop
-            final bAssign = RegExp(r'^(\w+)\s*(-=|\+=|=)\s*(.+)$').firstMatch(bodyLine);
+            final bAssign =
+                RegExp(r'^(\w+)\s*(-=|\+=|=)\s*(.+)$').firstMatch(bodyLine);
             if (bAssign != null && !bodyLine.startsWith('print')) {
               final vn = bAssign.group(1)!;
               final op = bAssign.group(2)!;
@@ -180,22 +442,22 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
               }
               continue;
             }
-            final bPrintMatch = RegExp(r'^print\((.+)\)$').firstMatch(bodyLine);
+            final bPrintMatch =
+                RegExp(r'^print\((.+)\)$').firstMatch(bodyLine);
             if (bPrintMatch != null) {
-              output.add(_evalExpression(bPrintMatch.group(1)!, vars).toString());
+              output
+                  .add(_evalExpression(bPrintMatch.group(1)!, vars).toString());
             }
           }
         }
         continue;
       }
 
-      // If/elif/else
       if (line.startsWith('if ') && line.endsWith(':')) {
         final condStr = line.substring(3, line.length - 1).trim();
         final lineIdx = lines.indexOf(line);
         final result = _evalCondition(condStr, vars);
 
-        // Find body for this branch
         var i = lineIdx + 1;
         final body = <String>[];
         while (i < lines.length &&
@@ -206,13 +468,14 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
 
         if (result) {
           for (final bodyLine in body) {
-            final bPrintMatch = RegExp(r'^print\((.+)\)$').firstMatch(bodyLine);
+            final bPrintMatch =
+                RegExp(r'^print\((.+)\)$').firstMatch(bodyLine);
             if (bPrintMatch != null) {
-              output.add(_evalExpression(bPrintMatch.group(1)!, vars).toString());
+              output
+                  .add(_evalExpression(bPrintMatch.group(1)!, vars).toString());
             }
           }
         } else {
-          // Look for elif/else
           while (i < lines.length) {
             final nextLine = lines[i].trim();
             if (nextLine.startsWith('elif ') && nextLine.endsWith(':')) {
@@ -221,7 +484,8 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
               i++;
               final elifBody = <String>[];
               while (i < lines.length &&
-                  (lines[i].startsWith('    ') || lines[i].startsWith('\t'))) {
+                  (lines[i].startsWith('    ') ||
+                      lines[i].startsWith('\t'))) {
                 elifBody.add(lines[i].trim());
                 i++;
               }
@@ -231,7 +495,8 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                       RegExp(r'^print\((.+)\)$').firstMatch(bodyLine);
                   if (bPrintMatch != null) {
                     output.add(
-                        _evalExpression(bPrintMatch.group(1)!, vars).toString());
+                        _evalExpression(bPrintMatch.group(1)!, vars)
+                            .toString());
                   }
                 }
                 break;
@@ -240,7 +505,8 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
               i++;
               final elseBody = <String>[];
               while (i < lines.length &&
-                  (lines[i].startsWith('    ') || lines[i].startsWith('\t'))) {
+                  (lines[i].startsWith('    ') ||
+                      lines[i].startsWith('\t'))) {
                 elseBody.add(lines[i].trim());
                 i++;
               }
@@ -261,9 +527,9 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         continue;
       }
 
-      // Function definition
       if (line.startsWith('def ') && line.endsWith(':')) {
-        final defMatch = RegExp(r'^def\s+(\w+)\(([^)]*)\):$').firstMatch(line);
+        final defMatch =
+            RegExp(r'^def\s+(\w+)\(([^)]*)\):$').firstMatch(line);
         if (defMatch != null) {
           final funcName = defMatch.group(1)!;
           final params = defMatch.group(2)!;
@@ -276,10 +542,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
               break;
             }
           }
-          vars['__func_$funcName'] = {
-            'params': params,
-            'body': body,
-          };
+          vars['__func_$funcName'] = {'params': params, 'body': body};
         }
         continue;
       }
@@ -291,29 +554,27 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
   dynamic _evalExpression(String expr, Map<String, dynamic> vars) {
     expr = expr.trim();
 
-    // String literal
     if ((expr.startsWith('"') && expr.endsWith('"')) ||
         (expr.startsWith("'") && expr.endsWith("'"))) {
       return expr.substring(1, expr.length - 1);
     }
 
-    // f-string
     if (expr.startsWith('f"') && expr.endsWith('"')) {
       var s = expr.substring(2, expr.length - 1);
       s = s.replaceAllMapped(RegExp(r'\{([^}]+)\}'), (m) {
-        final inner = m.group(1)!;
-        return _evalExpression(inner, vars).toString();
+        return _evalExpression(m.group(1)!, vars).toString();
       });
       return s;
     }
 
-    // List literal
     if (expr.startsWith('[') && expr.endsWith(']')) {
       final inner = expr.substring(1, expr.length - 1);
-      return inner.split(',').map((e) => _evalExpression(e.trim(), vars)).toList();
+      return inner
+          .split(',')
+          .map((e) => _evalExpression(e.trim(), vars))
+          .toList();
     }
 
-    // Dict literal (simple)
     if (expr.startsWith('{') && expr.endsWith('}')) {
       final inner = expr.substring(1, expr.length - 1);
       final map = <String, dynamic>{};
@@ -327,7 +588,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
       return map;
     }
 
-    // type() function
     final typeMatch = RegExp(r'^type\((.+)\)$').firstMatch(expr);
     if (typeMatch != null) {
       final val = _evalExpression(typeMatch.group(1)!, vars);
@@ -338,7 +598,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
       return "<class 'object'>";
     }
 
-    // Function call
     final funcCallMatch = RegExp(r'^(\w+)\(([^)]*)\)$').firstMatch(expr);
     if (funcCallMatch != null) {
       final funcName = funcCallMatch.group(1)!;
@@ -369,7 +628,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
       }
     }
 
-    // Dict access
     final dictAccessMatch = RegExp(r'^(\w+)\[(.+)\]$').firstMatch(expr);
     if (dictAccessMatch != null) {
       final vName = dictAccessMatch.group(1)!;
@@ -379,32 +637,26 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
       if (dict is List && key is int) return dict[key];
     }
 
-    // Integer
     final intVal = int.tryParse(expr);
     if (intVal != null) return intVal;
-
-    // Float
     final doubleVal = double.tryParse(expr);
     if (doubleVal != null) return doubleVal;
-
-    // Bool
     if (expr == 'True') return true;
     if (expr == 'False') return false;
 
-    // Arithmetic
-    // Handle ** first (power)
     if (expr.contains('**')) {
       final parts = expr.split('**');
       if (parts.length == 2) {
         final l = _evalExpression(parts[0], vars);
         final r = _evalExpression(parts[1], vars);
         if (l is num && r is num) {
-          return _intPow(l, r);
+          var result = 1;
+          for (var i = 0; i < r.toInt(); i++) result *= l.toInt();
+          return result;
         }
       }
     }
 
-    // Multiplication
     if (expr.contains('*') && !expr.contains('**')) {
       final parts = expr.split('*');
       if (parts.length == 2) {
@@ -416,7 +668,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
       }
     }
 
-    // Addition/concat
     if (expr.contains('+')) {
       final idx = expr.lastIndexOf('+');
       final l = _evalExpression(expr.substring(0, idx), vars);
@@ -426,7 +677,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
       if (l is String && r is String) return l + r;
     }
 
-    // Subtraction
     if (expr.contains('-') && !expr.startsWith('-')) {
       final idx = expr.lastIndexOf('-');
       if (idx > 0) {
@@ -437,35 +687,21 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
       }
     }
 
-    // Variable lookup
     if (vars.containsKey(expr)) return vars[expr];
-
     return expr;
   }
 
-  int _intPow(num base, num exp) {
-    var result = 1;
-    for (var i = 0; i < exp.toInt(); i++) {
-      result *= base.toInt();
-    }
-    return result;
-  }
-
   bool _evalCondition(String cond, Map<String, dynamic> vars) {
-    // and/or
     if (cond.contains(' and ')) {
-      final parts = cond.split(' and ');
-      return parts.every((p) => _evalCondition(p.trim(), vars));
+      return cond.split(' and ').every((p) => _evalCondition(p.trim(), vars));
     }
     if (cond.contains(' or ')) {
-      final parts = cond.split(' or ');
-      return parts.any((p) => _evalCondition(p.trim(), vars));
+      return cond.split(' or ').any((p) => _evalCondition(p.trim(), vars));
     }
     if (cond.startsWith('not ')) {
       return !_evalCondition(cond.substring(4).trim(), vars);
     }
 
-    // Comparisons
     for (final op in ['>=', '<=', '!=', '==', '>', '<']) {
       if (cond.contains(op)) {
         final parts = cond.split(op);
@@ -473,320 +709,20 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
           final l = _evalExpression(parts[0].trim(), vars);
           final r = _evalExpression(parts[1].trim(), vars);
           switch (op) {
-            case '==':
-              return l == r;
-            case '!=':
-              return l != r;
-            case '>':
-              return (l as num) > (r as num);
-            case '<':
-              return (l as num) < (r as num);
-            case '>=':
-              return (l as num) >= (r as num);
-            case '<=':
-              return (l as num) <= (r as num);
+            case '==': return l == r;
+            case '!=': return l != r;
+            case '>': return (l as num) > (r as num);
+            case '<': return (l as num) < (r as num);
+            case '>=': return (l as num) >= (r as num);
+            case '<=': return (l as num) <= (r as num);
           }
         }
       }
     }
 
-    // Truthy
     final val = _evalExpression(cond, vars);
     if (val is bool) return val;
     if (val is int) return val != 0;
     return val != null;
-  }
-
-  void _showSuccessDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.darkCard,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          'Spell Cast Successfully!',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.orbitron(
-            color: AppTheme.accentGreen,
-            fontSize: 18,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.auto_fix_high,
-                size: 64, color: AppTheme.accentGold),
-            const SizedBox(height: 16),
-            Text(
-              '+${_lesson?.xpReward ?? 50} XP',
-              style: GoogleFonts.orbitron(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.accentGold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Quest Complete!',
-              style: TextStyle(color: AppTheme.textSecondary),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              context.pop();
-            },
-            child: const Text('Continue',
-                style: TextStyle(color: AppTheme.primaryCyan)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_lesson == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Not Found')),
-        body: const Center(child: Text('Lesson not found')),
-      );
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_lesson!.title),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Story section
-                  GlowingCard(
-                    glowColor: AppTheme.primaryPurple,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.auto_stories,
-                                color: AppTheme.primaryPurple, size: 20),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Story',
-                              style: TextStyle(
-                                color: AppTheme.primaryPurple,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          _lesson!.story,
-                          style: TextStyle(
-                            color: AppTheme.textSecondary,
-                            height: 1.6,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Concept section
-                  GlowingCard(
-                    glowColor: AppTheme.primaryCyan,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.lightbulb,
-                                color: AppTheme.primaryCyan, size: 20),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Concept',
-                              style: TextStyle(
-                                color: AppTheme.primaryCyan,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          _lesson!.concept,
-                          style: TextStyle(
-                            color: AppTheme.textPrimary,
-                            height: 1.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Instructions
-                  GlowingCard(
-                    glowColor: AppTheme.accentGold,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.task_alt,
-                                color: AppTheme.accentGold, size: 20),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Quest',
-                              style: TextStyle(
-                                color: AppTheme.accentGold,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          _lesson!.instructions,
-                          style: TextStyle(
-                            color: AppTheme.textPrimary,
-                            height: 1.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Code editor
-                  CodeEditorWidget(controller: _codeController),
-                  const SizedBox(height: 12),
-
-                  // Output
-                  if (_output.isNotEmpty)
-                    GlowingCard(
-                      glowColor:
-                          _isCorrect ? AppTheme.accentGreen : AppTheme.accentRed,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                _isCorrect ? Icons.check_circle : Icons.terminal,
-                                color: _isCorrect
-                                    ? AppTheme.accentGreen
-                                    : AppTheme.primaryCyan,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Output',
-                                style: TextStyle(
-                                  color: _isCorrect
-                                      ? AppTheme.accentGreen
-                                      : AppTheme.primaryCyan,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppTheme.darkBg,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              _output,
-                              style: GoogleFonts.firaCode(
-                                color: _isCorrect
-                                    ? AppTheme.accentGreen
-                                    : AppTheme.textPrimary,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-
-                  // Hint toggle
-                  if (!_isCorrect)
-                    TextButton.icon(
-                      onPressed: () => setState(() => _showHint = !_showHint),
-                      icon: Icon(
-                        _showHint ? Icons.visibility_off : Icons.visibility,
-                        color: AppTheme.accentGold,
-                        size: 18,
-                      ),
-                      label: Text(
-                        _showHint ? 'Hide Hint' : 'Show Hint',
-                        style: const TextStyle(color: AppTheme.accentGold),
-                      ),
-                    ),
-                  if (_showHint)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppTheme.accentGold.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                            color: AppTheme.accentGold.withOpacity(0.3)),
-                      ),
-                      child: Text(
-                        _lesson!.hint,
-                        style: GoogleFonts.firaCode(
-                          color: AppTheme.accentGold,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-
-          // Bottom run button
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppTheme.darkSurface,
-              border: Border(
-                top: BorderSide(
-                    color: AppTheme.primaryCyan.withOpacity(0.2)),
-              ),
-            ),
-            child: SafeArea(
-              top: false,
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _isRunning ? null : _runCode,
-                  icon: Icon(_isRunning ? Icons.hourglass_top : Icons.play_arrow),
-                  label: Text(_isRunning ? 'Casting...' : 'Cast Spell'),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
