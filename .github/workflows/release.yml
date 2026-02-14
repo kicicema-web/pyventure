@@ -1,0 +1,44 @@
+name: Release All Platforms
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  create-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+
+  build-android:
+    needs: create-release
+    uses: ./.github/workflows/build-android.yml
+
+  build-linux:
+    needs: create-release
+    uses: ./.github/workflows/build-linux.yml
+
+  build-windows:
+    needs: create-release
+    uses: ./.github/workflows/build-windows.yml
+
+  build-macos:
+    needs: create-release
+    uses: ./.github/workflows/build-macos.yml
+
+  build-web:
+    needs: create-release
+    uses: ./.github/workflows/build-web.yml
+
+  build-ios:
+    needs: create-release
+    uses: ./.github/workflows/build-ios.yml
